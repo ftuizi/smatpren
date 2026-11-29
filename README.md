@@ -178,22 +178,41 @@ D1 menyimpan katalog SKU dan perubahan admin. Tanpa binding `DB`, aplikasi memak
 
 ### Wrangler CLI
 
+Jalankan dari root repo (bukan dari dalam `dist/`), supaya folder `functions/` ikut ter-deploy:
+
 ```sh
 npm install
+npm run check
 npm run build
-npx wrangler pages deploy dist
 ```
 
-Atur secret dan variabel di project Pages:
+Set secret sekali per project. `SESSION_SECRET` minimal 16 karakter acak dan sebaiknya jangan diganti setelah dipakai (mengganti nilai ini membatalkan semua sesi lama); `ADMIN_PASSWORD` minimal 8 karakter:
 
 ```sh
 npx wrangler pages secret put SESSION_SECRET --project-name smatpren-web
 npx wrangler pages secret put ADMIN_PASSWORD --project-name smatpren-web
+npx wrangler pages secret list --project-name smatpren-web
 ```
+
+Deploy hasil build:
+
+```sh
+npx wrangler pages deploy dist --project-name smatpren-web --branch main
+```
+
+Secret dan variabel environment dibaca Functions saat deployment dibuat. Setelah menambah atau mengubah secret (`SESSION_SECRET`, `ADMIN_PASSWORD`, `DEMO_MODE`), deploy ulang; tanpa itu deployment yang sedang aktif tetap memakai binding lama.
 
 Pastikan database D1 `smatpren-skus` sudah dibuat dan `database_id` di `wrangler.toml` sudah diganti (lihat [Membuat database D1](#membuat-database-d1)). Schema dan seed dibuat otomatis saat request pertama.
 
-Untuk demo publik, set `DEMO_MODE=1` di dashboard Pages. Untuk produksi dengan akun nyata, set `DEMO_MODE=0` atau hapus variabelnya dan pasang `SESSION_SECRET` acak; QRIS dan potong pulsa langsung aktif.
+Verifikasi setelah deploy:
+
+```sh
+curl -s https://smatpren-web.pages.dev/api/config   # demo:false untuk mode nyata
+```
+
+Lalu login lewat OTP, buka `/poin` (saldo, katalog hadiah, klaim harian), dan cek `/admin` dengan `ADMIN_PASSWORD`.
+
+Untuk demo publik, set `DEMO_MODE=1` di dashboard Pages lalu deploy ulang. Untuk produksi dengan akun nyata, set `DEMO_MODE=0` atau hapus variabelnya dan pasang `SESSION_SECRET` acak; QRIS dan potong pulsa langsung aktif.
 
 ### Git Integration
 
@@ -202,6 +221,7 @@ Untuk demo publik, set `DEMO_MODE=1` di dashboard Pages. Untuk produksi dengan a
 - Build output directory: `dist`
 - Node version: 22
 - Functions terdeteksi otomatis dari folder `functions/`.
+- Tambahkan `SESSION_SECRET` dan `ADMIN_PASSWORD` di Settings → Variables and Secrets sebelum deploy pertama. Setiap kali secret berubah, buat deployment baru (Deployments → Retry deployment) agar Functions memakai nilai terbaru.
 
 `wrangler.toml` sudah menetapkan `pages_build_output_dir = "./dist"`.
 
