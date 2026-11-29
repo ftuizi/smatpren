@@ -161,6 +161,10 @@ async function otpVerify(ctx: Context): Promise<Response> {
   const mdn = typeof body.mdn === 'string' ? body.mdn : '';
   const otp = typeof body.otp === 'string' ? body.otp.trim() : '';
   if (!validateMdn(mdn)) throw appError(400, 'INVALID_MDN', 'Nomor SmartFren tidak valid.');
+  const limit = isDemo(ctx.env) ? 60 : 5;
+  if (!takeToken(`otp-verify:${clientKey(ctx.request)}:${normalizeMdn(mdn)}`, limit, 10 * 60 * 1000)) {
+    throw appError(429, 'RATE_LIMITED', 'Terlalu banyak percobaan OTP. Coba lagi beberapa menit.');
+  }
   if (isDemo(ctx.env)) {
     if (otp !== DEMO_OTP) throw appError(400, 'INVALID_OTP', `Kode demo adalah ${DEMO_OTP}.`);
     return newSession(ctx, {
@@ -180,6 +184,10 @@ async function emailLogin(ctx: Context): Promise<Response> {
   const body = await readJson(ctx.request);
   const email = typeof body.email === 'string' ? body.email : '';
   const password = typeof body.password === 'string' ? body.password : '';
+  const limit = isDemo(ctx.env) ? 60 : 5;
+  if (!takeToken(`email-login:${clientKey(ctx.request)}`, limit, 10 * 60 * 1000)) {
+    throw appError(429, 'RATE_LIMITED', 'Terlalu banyak percobaan masuk. Coba lagi beberapa menit.');
+  }
   if (isDemo(ctx.env)) {
     if (email.trim().toLowerCase() !== DEMO_EMAIL || password !== DEMO_PASSWORD) {
       throw appError(400, 'INVALID_CREDENTIALS', 'Email atau password demo salah.');

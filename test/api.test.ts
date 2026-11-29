@@ -137,4 +137,32 @@ describe('demo api', () => {
     expect(out.status).toBe(200);
     expect(out.headers.get('set-cookie')).toContain('Max-Age=0');
   });
+
+  test('rate limits OTP verify per number and IP', async () => {
+    const headers = { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.10' };
+    const attempt = () =>
+      req('/api/auth/otp/verify', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ mdn: '0881000000077', otp: '123456' }),
+      });
+    for (let i = 0; i < 60; i += 1) expect((await attempt()).status).toBe(200);
+    const blocked = await attempt();
+    expect(blocked.status).toBe(429);
+    expect((await blocked.json()).error.code).toBe('RATE_LIMITED');
+  });
+
+  test('rate limits email login per IP', async () => {
+    const headers = { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.11' };
+    const attempt = () =>
+      req('/api/auth/email', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ email: 'demo@smatpren.id', password: 'demo1234' }),
+      });
+    for (let i = 0; i < 60; i += 1) expect((await attempt()).status).toBe(200);
+    const blocked = await attempt();
+    expect(blocked.status).toBe(429);
+    expect((await blocked.json()).error.code).toBe('RATE_LIMITED');
+  });
 });
