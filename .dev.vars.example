@@ -1,0 +1,12 @@
+# Copy to .dev.vars for local development.
+# Demo mode needs no SmartFren account and never debits money.
+DEMO_MODE=1
+SESSION_SECRET=replace-with-at-least-32-random-characters
+
+# Dashboard admin. In demo mode the fallback password is admin12345.
+# Set this to at least 8 characters in real mode or the admin dashboard stays off.
+ADMIN_PASSWORD=replace-with-a-strong-admin-password
+
+# Real purchases follow DEMO_MODE: off means live QRIS/pulsa.
+# SF2_LANG=id
+# SF2_LOCATION=SLEMAN

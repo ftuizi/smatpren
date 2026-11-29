@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.wrangler/
+.omo/
+PROGRESS.md
+.dev.vars
+.env
+.DS_Store
+*.log
