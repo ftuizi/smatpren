@@ -135,6 +135,7 @@ function activePlanCard(plan: ActivePlanView): HTMLElement {
                     : null,
               ),
               el('h3', { class: 'active-plan__name', text: pkg.name }),
+              pkg.code ? el('span', { class: 'small muted mono', text: `SKU ${pkg.code}` }) : null,
             ),
           ),
         )
