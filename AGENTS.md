@@ -33,6 +33,8 @@ smatpren-web/
 | Session cookie | `functions/lib/session.ts` | AES-GCM, HttpOnly, refresh rotation |
 | Admin gate | `functions/lib/admin.ts` | separate cookie, 12h, `SameSite=Strict` |
 | SmartFren adapters | `functions/lib/auth.ts`, `catalog.ts`, `payments.ts`, `http.ts` | auth, JSON-RPC, Paggr QRIS/pulsa |
+| Reward catalogue | `functions/lib/rewards.ts` | SmartPoin status → sp-web JWT → hadiah + tukar poin |
+| Daily check-in | `functions/lib/daily.ts` | treasurehunt check-in + hadiah poin harian |
 | Active plan | `functions/lib/catalog.ts` | `getActivePlan` uses InfoService A13 params |
 | Env + upstream hosts | `functions/lib/config.ts` | `Env`, `HOSTS`, `DEVICE`, `deviceHeaders` |
 | SKU persistence | `functions/lib/sku-store.ts` | D1 when `env.DB`, else memory |
@@ -43,6 +45,7 @@ smatpren-web/
 | Shared UI | `src/components.ts` | shell/nav/cards/dialog/toast/notice |
 | Page views | `src/views/*.ts` | each exports `renderX(): HTMLElement` |
 | SKU purchase flow | `src/views/skus.ts`, `src/components.ts` | hot cards + custom-code detail → checkout |
+| Points flow | `src/views/rewards.ts`, `src/styles/rewards.css` | catalogue, redeem dialog, daily claim |
 | Design tokens | `src/styles/tokens.css` | light/dark variables; DESIGN.md |
 | Tests | `test/*.test.ts` | `bun:test`, fake `globalThis.fetch` |
 | Security headers | `functions/_middleware.ts` | CSP, HSTS, Permissions-Policy |
@@ -72,7 +75,10 @@ smatpren-web/
 - API errors use `{ error: { code, message, details? } }`; `handleApi` maps thrown `AppError` through `errorResponse`. All JSON responses are `Cache-Control: no-store`.
 - Write endpoints order: `assertSameOrigin` (no Origin allowed) → auth guard → `readJson` (`application/json`, object body) → field validation.
 - Money and dates use `id-ID`; prices are integer IDR and labels come from `formatRp`. UI copy is Indonesian; identifiers and comments are English.
-- Routes are pathnames: `/`, `/paket`, `/sku`, `/riwayat`, `/akun`, `/checkout`, `/login`, `/admin`. `/checkout` reads `?code=`; `/sku` keeps `q`, `category`, `page` in the URL.
+- Routes are pathnames: `/`, `/paket`, `/sku`, `/poin`, `/riwayat`, `/akun`, `/checkout`, `/login`, `/admin`. `/checkout` reads `?code=`; `/sku` keeps `q`, `category`, `page` in the URL; `/poin` keeps `category`, `page`.
+- Points use the SmartPoin status token to mint a short-lived sp-web JWT server-side. The token and JWT never reach the browser; `/api/rewards*` returns only normalized views.
+- Reward redemption (`POST /api/rewards/:id/redeem`) and daily check-in (`POST /api/rewards/daily/claim`) are writes and require `{ confirm: true }`. Redemption spends points irreversibly; daily check-in is once per day.
+- Daily check-in reads `GET /v3/treasurehunt/check-in` with `Authorization: Bearer <session>`, `sessionId: <session>`, and the app headers; the claim is the matching `POST`.
 - Every public SKU surface links to `/checkout?code=`: Hot SKU cards, SKU table rows, and custom-code detail. Admin rows keep edit/delete only.
 - Admin rename sends a new `code` in `PUT /api/admin/skus/:code`; the old row is replaced and a duplicate returns 409.
 - Custom SKU detail uses `getPackageDetail` from the `sf2` CLI reference. Demo mode falls back to the SKU store via `packageFromSku`; real mode falls back to the live catalogue.
@@ -87,7 +93,7 @@ smatpren-web/
 - Demo money surfaces must show `demoNotice`; keep `demo` flags in API payloads.
 
 ## ANTI-PATTERNS (THIS PROJECT)
-- Never log, persist, or expose SmartFren tokens; they live only in the encrypted HttpOnly cookie.
+- Never log, persist, or expose SmartFren tokens; they live only in the encrypted HttpOnly cookie. The SmartPoin token and sp-web JWT stay server-side.
 - Never put session or auth data in Web Storage; only the theme key `smatpren-theme` is allowed.
 - Never assign user/server text with `innerHTML`; `el()` + `textContent` only. `src/lib/icons.ts` is the single sanctioned `innerHTML`.
 - Never bypass `requireSession`/`requireAdmin`, `assertSameOrigin`, or purchase confirmations (`confirm: true` QRIS, `confirm: 'DEBIT'` pulsa).

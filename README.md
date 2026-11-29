@@ -17,6 +17,8 @@ Harga, saldo, dan status transaksi selalu dibaca dari server SmartFren.
 - Checkout QRIS lewat Paggr (`/v3/options`, `/order`, `/v2/status`) dengan QR, referensi, hitung mundur, dan polling status.
 - Checkout potong pulsa lewat `buyPackageByBalance`; saldo divalidasi server, bukan diblokir di klien.
 - Riwayat transaksi hanya menampilkan status yang dikirim server; item tanpa status diberi label netral **Tanpa status**.
+- Menu **Tukar Poin** (`/poin`): saldo SmartPoin, katalog hadiah dengan filter kategori dan pagination, detail hadiah, serta penukaran poin dengan konfirmasi.
+- Kartu **Klaim poin harian** di `/poin`: check-in 7 hari berturut-turut, hadiah poin harian, dan bonus hari ke-7.
 - Panel **Respons SmartFren** di hasil checkout menampilkan body JSON asli dari QRIS, status pembayaran, pulsa, atau error upstream.
 - Mode demo tanpa akun dan tanpa uang: OTP `123456`, saldo contoh Rp 50.000, QRIS lunas otomatis setelah beberapa detik.
 - Tema terang/gelap, layout 320px ke atas, dan Cloudflare Pages Functions.
@@ -37,10 +39,14 @@ smatpren-web/
       auth.ts             # OTP, email, refresh token
       catalog.ts          # akun, katalog, riwayat
       payments.ts         # Paggr QRIS + buyPackageByBalance
+      rewards.ts          # katalog hadiah SmartPoin + tukar poin
+      daily.ts            # check-in poin harian
       session.ts          # cookie AES-GCM
       demo.ts             # fixture demo
   src/                    # UI Vite + TypeScript
     views/skus.ts         # All SKU + Hot SKU
+    views/rewards.ts      # Tukar Poin + klaim poin harian
+    styles/rewards.css    # kartu poin, hadiah, check-in
     views/admin.ts        # dashboard admin
   scripts/import-skus.mjs # impor ulang cli/data/skus.csv ke seed TS
   shared/types.ts         # kontrak data frontend/backend
@@ -66,6 +72,7 @@ Buka `http://localhost:8788`. Gunakan nomor apa pun yang valid, misalnya `088100
 Halaman baru:
 
 - `http://localhost:8788/sku` — All SKU + Hot SKU (perlu login demo).
+- `http://localhost:8788/poin` — Tukar Poin dan klaim poin harian (perlu login demo).
 - `http://localhost:8788/admin` — dashboard admin. Di mode demo tanpa `ADMIN_PASSWORD`, password fallback adalah `admin12345`.
 
 D1 lokal dibuat otomatis di `.wrangler/state`; tabel dan seed 196 SKU dibuat saat request pertama.
@@ -201,8 +208,10 @@ Untuk demo publik, set `DEMO_MODE=1` di dashboard Pages. Untuk produksi dengan a
 ## Keamanan dan Batas
 
 - Mode nyata langsung membuat order QRIS dan mendebit pulsa; tidak ada flag tambahan yang harus dinyalakan.
+- Penukaran poin bersifat final: poin berkurang dan hadiah diproses server. Pastikan hadiah dan biaya poin di layar konfirmasi sebelum menukar.
+- Check-in poin harian hanya bisa diklaim sekali per hari; server menentukan status dan hadiah berikutnya.
 - Pastikan paket dan nominal di layar konfirmasi sebelum membayar. Order QRIS yang sudah dibayar dan debit pulsa tidak bisa dibatalkan dari aplikasi ini.
-- Rate limit OTP, login admin, dan pembelian disimpan per isolate, bukan di KV/D1. Isolate baru mereset hitungan.
+- Rate limit OTP, login admin, pembelian, tukar poin, dan check-in disimpan per isolate, bukan di KV/D1. Isolate baru mereset hitungan.
 - Mode demo tidak menyimpan riwayat atau perubahan saldo SmartFren antar request. Data SKU dan Hot SKU tetap disimpan di D1 bila binding tersedia.
 - Admin memakai password terpisah dari sesi SmartFren. Jangan set `ADMIN_PASSWORD` pendek; minimal 8 karakter, gunakan nilai acak panjang.
 - Perubahan admin langsung terlihat di halaman publik dan tidak punya undo. Hapus SKU menghapusnya dari All SKU dan Hot SKU.
@@ -228,6 +237,12 @@ Untuk demo publik, set `DEMO_MODE=1` di dashboard Pages. Untuk produksi dengan a
 | GET | `/api/checkout/status?reference=` | status QRIS |
 | POST | `/api/checkout/pulsa` | debit pulsa |
 | GET | `/api/history` | riwayat transaksi |
+| GET | `/api/rewards/summary` | saldo SmartPoin untuk kartu dashboard |
+| GET | `/api/rewards?page=&category=` | katalog hadiah + poin (perlu sesi) |
+| GET | `/api/rewards/daily` | status check-in poin harian |
+| POST | `/api/rewards/daily/claim` | klaim poin harian |
+| GET | `/api/rewards/:id` | detail hadiah + kelayakan tukar |
+| POST | `/api/rewards/:id/redeem` | tukar poin dengan hadiah |
 | GET | `/api/skus?page=&q=&category=` | All SKU, pagination server (perlu sesi) |
 | GET | `/api/skus/hot` | Hot SKU terurut (perlu sesi) |
 | GET | `/api/admin/session` | status login admin + konfigurasi |
