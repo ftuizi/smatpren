@@ -128,6 +128,11 @@
   font-size: 0.9rem;
 }
 
+.auth__panel > .social-links {
+  justify-content: center;
+  margin-top: var(--space-5);
+}
+
 .auth-form {
   display: flex;
   flex-direction: column;

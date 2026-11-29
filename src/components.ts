@@ -25,6 +25,21 @@ function navLink(href: string, label: string, active: string): HTMLAnchorElement
   });
 }
 
+export function socialLinks(): HTMLElement {
+  return el(
+    'div',
+    { class: 'social-links' },
+    el('a', {
+      class: 'icon-btn',
+      attrs: { href: 'https://t.me/f_2ez_top', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Telegram', title: 'Telegram' },
+    }, icon('telegram')),
+    el('a', {
+      class: 'icon-btn',
+      attrs: { href: 'https://github.com/ftuizi', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'GitHub', title: 'GitHub' },
+    }, icon('github')),
+  );
+}
+
 export function topbar(state: AppState, active: string, onLogout: () => void): HTMLElement {
   const theme = currentTheme();
   return el(
@@ -46,14 +61,7 @@ export function topbar(state: AppState, active: string, onLogout: () => void): H
       el(
         'div',
         { class: 'topbar__actions' },
-        el('a', {
-          class: 'icon-btn topbar__social',
-          attrs: { href: 'https://t.me/f_2ez_top', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Telegram', title: 'Telegram' },
-        }, icon('telegram')),
-        el('a', {
-          class: 'icon-btn topbar__social',
-          attrs: { href: 'https://github.com/ftuizi', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'GitHub', title: 'GitHub' },
-        }, icon('github')),
+        socialLinks(),
         el('button', {
           class: 'icon-btn',
           attrs: { type: 'button', 'aria-label': theme === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap', title: 'Ganti tema' },

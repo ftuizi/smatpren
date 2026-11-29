@@ -131,6 +131,12 @@
   color: var(--ink);
 }
 
+.social-links {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .card {
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);

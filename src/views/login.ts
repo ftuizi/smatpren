@@ -4,7 +4,7 @@ import { formatMdn, normalizeMdn } from '../lib/format';
 import { icon } from '../lib/icons';
 import { navigate } from '../lib/router';
 import { getState, setSession } from '../lib/store';
-import { brand, demoNotice, fieldError, notice, themeButton } from '../components';
+import { brand, demoNotice, fieldError, notice, socialLinks, themeButton } from '../components';
 
 type Phase = 'phone' | 'otp';
 
@@ -230,6 +230,7 @@ export function renderLogin(): HTMLElement {
       { class: 'auth__panel' },
       el('div', { class: 'auth__top' }, themeButton()),
       card,
+      socialLinks(),
     );
 
     const brandPanel = el(
