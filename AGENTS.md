@@ -33,6 +33,7 @@ smatpren-web/
 | Session cookie | `functions/lib/session.ts` | AES-GCM, HttpOnly, refresh rotation |
 | Admin gate | `functions/lib/admin.ts` | separate cookie, 12h, `SameSite=Strict` |
 | SmartFren adapters | `functions/lib/auth.ts`, `catalog.ts`, `payments.ts`, `http.ts` | auth, JSON-RPC, Paggr QRIS/pulsa |
+| Active plan | `functions/lib/catalog.ts` | `getActivePlan` uses InfoService A13 params |
 | Env + upstream hosts | `functions/lib/config.ts` | `Env`, `HOSTS`, `DEVICE`, `deviceHeaders` |
 | SKU persistence | `functions/lib/sku-store.ts` | D1 when `env.DB`, else memory |
 | Generated SKU data | `functions/lib/sku-seed.ts` | 196 rows; regenerate, never edit |
@@ -75,6 +76,7 @@ smatpren-web/
 - Every public SKU surface links to `/checkout?code=`: Hot SKU cards, SKU table rows, and custom-code detail. Admin rows keep edit/delete only.
 - Admin rename sends a new `code` in `PUT /api/admin/skus/:code`; the old row is replaced and a duplicate returns 409.
 - Custom SKU detail uses `getPackageDetail` from the `sf2` CLI reference. Demo mode falls back to the SKU store via `packageFromSku`; real mode falls back to the live catalogue.
+- Active plan uses InfoService `getActivePlanInfo` with the A13 param layout (session duplicated at index 1). A non-success status returns an empty section; `benefits.resultPackages` and `resultMainBenefit`/`resultOtherBenefit` drive the dashboard.
 - `purchaseModes` has no admin input. Existing values survive edits; new SKUs are created with an empty value.
 - History status comes only from explicit upstream fields. Missing status is `unknown` and renders neutral; live `getTransactionHistoryRev` can return offer cards without status/date.
 - Pulsa checkout is not gated by local balance: the quote keeps it enabled and the server validates the debit. Never render a negative remainder.

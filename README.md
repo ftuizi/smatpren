@@ -8,7 +8,7 @@ Harga, saldo, dan status transaksi selalu dibaca dari server SmartFren.
 
 - Login nomor HP + OTP, login email, logout, dan sesi yang diperpanjang otomatis.
 - Cookie sesi `HttpOnly`, `SameSite=Lax`, terenkripsi AES-GCM; token tidak pernah masuk `localStorage` atau JavaScript halaman.
-- Dashboard saldo, status akun, paket yang direkomendasikan, dan aktivitas terakhir.
+- Dashboard saldo, status akun, paket aktif beserta manfaatnya, paket yang direkomendasikan, dan aktivitas terakhir.
 - Katalog 196 paket nyata dengan pencarian, filter kategori, dan harga dari server.
 - Menu **All SKU**: 196 SKU awal dari katalog CSV, pencarian, filter kategori, dan pagination server 12 per halaman.
 - Section **Hot SKU** di beranda dan halaman All SKU; setiap kartu langsung membuka checkout.
@@ -220,6 +220,7 @@ Untuk demo publik, set `DEMO_MODE=1` di dashboard Pages. Untuk produksi dengan a
 | POST | `/api/auth/email` | login email |
 | POST | `/api/auth/logout` | hapus cookie |
 | GET | `/api/account` | saldo, status, offer |
+| GET | `/api/active-plan` | paket aktif dan manfaatnya (perlu sesi) |
 | GET | `/api/packages` | katalog |
 | GET | `/api/packages/:code` | detail paket |
 | GET | `/api/checkout/quote?code=` | harga, saldo, metode |
