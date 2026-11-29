@@ -4,6 +4,8 @@ Aplikasi web akun SmartFren prabayar: login OTP, cek pulsa dan paket, lalu check
 
 Harga, saldo, dan status transaksi selalu dibaca dari server SmartFren.
 
+Aplikasi live: <https://sf.2ez.top/>
+
 ## Fitur
 
 - Login nomor HP + OTP, login email, logout, dan sesi yang diperpanjang otomatis.
