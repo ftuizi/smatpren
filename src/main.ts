@@ -9,6 +9,7 @@ import { renderCheckout } from './views/checkout';
 import { renderHistory } from './views/history';
 import { renderAccount } from './views/account';
 import { renderSkus } from './views/skus';
+import { renderRewards } from './views/rewards';
 import { renderAdmin } from './views/admin';
 
 const titles: Record<string, string> = {
@@ -16,6 +17,7 @@ const titles: Record<string, string> = {
   '/login': 'Masuk',
   '/paket': 'Paket',
   '/sku': 'All SKU',
+  '/poin': 'Tukar Poin',
   '/admin': 'Admin',
   '/checkout': 'Pembayaran',
   '/riwayat': 'Riwayat',
@@ -24,7 +26,7 @@ const titles: Record<string, string> = {
 
 function activeNav(path: string): string {
   if (path === '/checkout') return '/paket';
-  if (path === '/paket' || path === '/sku' || path === '/riwayat' || path === '/akun') return path;
+  if (path === '/paket' || path === '/sku' || path === '/riwayat' || path === '/akun' || path === '/poin') return path;
   return '/';
 }
 
@@ -75,6 +77,9 @@ function renderRoute(route: Route): void {
       break;
     case '/sku':
       view = renderSkus(normalized);
+      break;
+    case '/poin':
+      view = renderRewards(normalized);
       break;
     case '/checkout':
       view = renderCheckout();

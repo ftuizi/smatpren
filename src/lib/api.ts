@@ -5,6 +5,8 @@ import type {
   ApiConfig,
   ApiErrorPayload,
   CatalogView,
+  DailyCheckInView,
+  DailyClaimView,
   HistoryView,
   HotSkuView,
   OtpRequestView,
@@ -13,6 +15,10 @@ import type {
   PulsaResultView,
   QrisOrderView,
   QuoteView,
+  RewardDetailView,
+  RewardRedeemView,
+  RewardSummaryView,
+  RewardsView,
   SessionView,
   SkuInput,
   SkuPageView,
@@ -84,6 +90,15 @@ function skuQuery(params: { page?: number; pageSize?: number; q?: string; catego
   return value ? `?${value}` : '';
 }
 
+function rewardQuery(params: { page?: number; pageSize?: number; category?: number } = {}): string {
+  const search = new URLSearchParams();
+  if (params.page && params.page > 1) search.set('page', String(params.page));
+  if (params.pageSize) search.set('pageSize', String(params.pageSize));
+  if (params.category) search.set('category', String(params.category));
+  const value = search.toString();
+  return value ? `?${value}` : '';
+}
+
 export const api = {
   config: () => request<ApiConfig>('/api/config'),
   session: () => request<SessionView>('/api/session'),
@@ -101,6 +116,13 @@ export const api = {
     request<PaymentStatusView>(`/api/checkout/status?reference=${encodeURIComponent(reference)}`),
   payPulsa: (code: string) => request<PulsaResultView>('/api/checkout/pulsa', json({ code, confirm: 'DEBIT' })),
   history: () => request<HistoryView>('/api/history'),
+  rewardSummary: () => request<RewardSummaryView>('/api/rewards/summary'),
+  dailyCheckIn: () => request<DailyCheckInView>('/api/rewards/daily'),
+  claimDaily: () => request<DailyClaimView>('/api/rewards/daily/claim', json({ confirm: true })),
+  rewards: (params: { page?: number; pageSize?: number; category?: number } = {}) =>
+    request<RewardsView>(`/api/rewards${rewardQuery(params)}`),
+  reward: (id: number) => request<RewardDetailView>(`/api/rewards/${id}`),
+  redeemReward: (id: number) => request<RewardRedeemView>(`/api/rewards/${id}/redeem`, json({ confirm: true })),
   skus: (params: { page?: number; pageSize?: number; q?: string; category?: string } = {}) =>
     request<SkuPageView>(`/api/skus${skuQuery(params)}`),
   hotSkus: () => request<HotSkuView>('/api/skus/hot'),

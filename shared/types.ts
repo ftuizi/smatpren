@@ -210,6 +210,91 @@ export interface AdminSessionView {
   demoPassword: string | null;
 }
 
+export interface RewardCategoryView {
+  id: number;
+  name: string;
+}
+
+export interface RewardItemView {
+  id: number;
+  name: string;
+  category: string;
+  points: number;
+  pointsLabel: string;
+  image: string | null;
+  expiresAt: string | null;
+  available: boolean;
+}
+
+export interface RewardSummaryView {
+  points: number;
+  pointsLabel: string;
+  tier: string | null;
+  demo: boolean;
+}
+
+export interface RewardsView extends RewardSummaryView {
+  categories: RewardCategoryView[];
+  items: RewardItemView[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface RewardDetailView extends RewardItemView {
+  description: string;
+  terms: string;
+  instruction: string;
+  eligible: boolean;
+  reason: string | null;
+  maxPerAccount: number | null;
+}
+
+export interface RewardVoucherView {
+  code: string | null;
+  label: string;
+  expiresAt: string | null;
+}
+
+export interface RewardRedeemView {
+  success: true;
+  message: string;
+  pointsRemaining: number | null;
+  pointsRemainingLabel: string | null;
+  vouchers: RewardVoucherView[];
+  demo: boolean;
+}
+
+export interface DailyCheckInDayView {
+  day: number;
+  points: number;
+  checked: boolean;
+  current: boolean;
+  rewardName: string | null;
+}
+
+export interface DailyCheckInView {
+  canClaim: boolean;
+  claimedToday: boolean;
+  active: boolean;
+  day: number | null;
+  nextPoints: number | null;
+  message: string;
+  days: DailyCheckInDayView[];
+  demo: boolean;
+}
+
+export interface DailyClaimView {
+  success: true;
+  message: string;
+  pointsAwarded: number | null;
+  pointsRemaining: number | null;
+  pointsRemainingLabel: string | null;
+  daily: DailyCheckInView;
+  demo: boolean;
+}
+
 export interface ApiErrorPayload {
   error: {
     code: string;

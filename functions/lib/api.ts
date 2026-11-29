@@ -23,6 +23,8 @@ import { AppError, appError, assertSameOrigin, errorResponse, jsonResponse, read
 import { clientKey, takeToken } from './rate-limit.ts';
 import { getSkuStore, type SkuQuery } from './sku-store.ts';
 import { createQrisOrder, getPaymentStatusDetail, qrisMethod, buyWithBalance } from './payments.ts';
+import { demoRedeem, demoRewardDetail, demoRewards, demoRewardSummary, getRewardDetail, getRewards, getRewardSummary, redeemReward } from './rewards.ts';
+import { claimDailyCheckIn, demoClaimDaily, demoDailyCheckIn, getDailyCheckIn } from './daily.ts';
 import { clearedSessionCookie, readSession, requireSession, sessionCookie, sessionView, type SessionData } from './session.ts';
 
 interface Context {
@@ -329,6 +331,76 @@ async function historyEndpoint(ctx: Context): Promise<Response> {
   return finish(ctx, await getHistory(ctx.env, session.sessionId));
 }
 
+function rewardPageQuery(request: Request): { page: number; pageSize: number; categoryId: number | null } {
+  const url = new URL(request.url);
+  const page = Number.parseInt(url.searchParams.get('page') ?? '1', 10);
+  const pageSize = Number.parseInt(url.searchParams.get('pageSize') ?? '12', 10);
+  const rawCategory = url.searchParams.get('category') ?? '';
+  return {
+    page: Number.isFinite(page) && page > 0 ? page : 1,
+    pageSize: Number.isFinite(pageSize) && pageSize > 0 ? pageSize : 12,
+    categoryId: /^\d{1,9}$/.test(rawCategory) ? Number(rawCategory) : null,
+  };
+}
+
+function requireRewardId(raw: string): number {
+  if (!/^\d{1,9}$/.test(raw)) throw appError(400, 'INVALID_REWARD', 'Hadiah tidak valid.');
+  return Number(raw);
+}
+
+async function rewardSummaryEndpoint(ctx: Context): Promise<Response> {
+  const session = await loadUser(ctx);
+  if (session.demo) return finish(ctx, demoRewardSummary());
+  return finish(ctx, await getRewardSummary(ctx.env, session.sessionId));
+}
+
+async function dailyCheckInEndpoint(ctx: Context): Promise<Response> {
+  const session = await loadUser(ctx);
+  if (session.demo) return finish(ctx, demoDailyCheckIn());
+  return finish(ctx, await getDailyCheckIn(ctx.env, session.sessionId));
+}
+
+async function dailyClaimEndpoint(ctx: Context): Promise<Response> {
+  assertSameOrigin(ctx.request);
+  const session = await loadUser(ctx);
+  const limit = isDemo(ctx.env) ? 60 : 5;
+  if (!takeToken(`daily:${session.mdn}`, limit, 10 * 60 * 1000)) {
+    throw appError(429, 'RATE_LIMITED', 'Terlalu banyak percobaan check-in. Coba lagi beberapa menit.');
+  }
+  const body = await readJson(ctx.request);
+  if (body.confirm !== true) throw appError(400, 'CONFIRM_REQUIRED', 'Konfirmasi check-in diperlukan.');
+  if (session.demo) return finish(ctx, demoClaimDaily());
+  return finish(ctx, await claimDailyCheckIn(ctx.env, session.sessionId));
+}
+
+async function rewardsEndpoint(ctx: Context): Promise<Response> {
+  const session = await loadUser(ctx);
+  const query = rewardPageQuery(ctx.request);
+  if (session.demo) return finish(ctx, demoRewards(query));
+  return finish(ctx, await getRewards(ctx.env, session.sessionId, query));
+}
+
+async function rewardDetailEndpoint(ctx: Context, rawId: string): Promise<Response> {
+  const session = await loadUser(ctx);
+  const id = requireRewardId(rawId);
+  if (session.demo) return finish(ctx, demoRewardDetail(id));
+  return finish(ctx, await getRewardDetail(ctx.env, session.sessionId, id));
+}
+
+async function rewardRedeemEndpoint(ctx: Context, rawId: string): Promise<Response> {
+  assertSameOrigin(ctx.request);
+  const session = await loadUser(ctx);
+  const id = requireRewardId(rawId);
+  const limit = isDemo(ctx.env) ? 60 : 5;
+  if (!takeToken(`poin:${session.mdn}`, limit, 10 * 60 * 1000)) {
+    throw appError(429, 'RATE_LIMITED', 'Terlalu banyak penukaran poin. Coba lagi beberapa menit.');
+  }
+  const body = await readJson(ctx.request);
+  if (body.confirm !== true) throw appError(400, 'CONFIRM_REQUIRED', 'Konfirmasi penukaran poin diperlukan.');
+  if (session.demo) return finish(ctx, demoRedeem(id));
+  return finish(ctx, await redeemReward(ctx.env, session.sessionId, id));
+}
+
 async function logoutEndpoint(ctx: Context): Promise<Response> {
   assertSameOrigin(ctx.request);
   ctx.clearCookie = true;
@@ -541,6 +613,14 @@ export async function handleApi(request: Request, env: Env, rawPath: string | st
     }
     if (method === 'POST' && path.join('/') === 'checkout/pulsa') return await pulsaCheckout(ctx);
     if (method === 'GET' && path.length === 1 && path[0] === 'history') return await historyEndpoint(ctx);
+    if (method === 'GET' && path.join('/') === 'rewards/summary') return await rewardSummaryEndpoint(ctx);
+    if (method === 'GET' && path.join('/') === 'rewards/daily') return await dailyCheckInEndpoint(ctx);
+    if (method === 'POST' && path.join('/') === 'rewards/daily/claim') return await dailyClaimEndpoint(ctx);
+    if (method === 'GET' && path.length === 1 && path[0] === 'rewards') return await rewardsEndpoint(ctx);
+    if (method === 'POST' && path.length === 3 && path[0] === 'rewards' && path[2] === 'redeem') {
+      return await rewardRedeemEndpoint(ctx, path[1] ?? '');
+    }
+    if (method === 'GET' && path.length === 2 && path[0] === 'rewards') return await rewardDetailEndpoint(ctx, path[1] ?? '');
     throw appError(404, 'NOT_FOUND', 'Endpoint tidak ditemukan.');
   } catch (err) {
     if (err instanceof AppError && (err.code === 'UNAUTHORIZED' || err.code === 'SESSION_EXPIRED')) ctx.clearCookie = true;

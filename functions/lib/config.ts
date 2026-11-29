@@ -18,6 +18,8 @@ export const HOSTS = {
   sfpasV4: 'https://custinfo.smartfren.com/sfpas/registry/v4',
   info: 'https://transactional-mysf.smartfren.com/info-service/api',
   paggr: 'https://custinfo.smartfren.com/paggr-mysf-services',
+  engine: 'https://custinfo.smartfren.com/engine',
+  rewardWeb: 'https://sp-web.smartfren.com',
 } as const;
 
 export const DEVICE = {

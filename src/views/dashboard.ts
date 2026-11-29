@@ -1,7 +1,8 @@
-import type { AccountView, ActivePlanView, CatalogView, HistoryView, HotSkuView, PackageView } from '../../shared/types';
+import type { AccountView, ActivePlanView, CatalogView, HistoryView, HotSkuView, PackageView, RewardSummaryView } from '../../shared/types';
 import { api, ApiError } from '../lib/api';
-import { append, el, linkButton } from '../lib/dom';
+import { append, button, el, linkButton } from '../lib/dom';
 import { formatMdn, initials } from '../lib/format';
+import { icon } from '../lib/icons';
 import { getState } from '../lib/store';
 import {
   demoNotice,
@@ -109,6 +110,35 @@ function fact(label: string, value: string): HTMLElement {
   );
 }
 
+function poinStrip(summary: RewardSummaryView): HTMLElement {
+  return el(
+    'section',
+    { class: 'poin-strip', attrs: { 'aria-label': 'SmartPoin' } },
+    el(
+      'div',
+      { class: 'poin-strip__main' },
+      el('span', { class: 'poin-strip__label' }, icon('gift', 16), 'SmartPoin'),
+      el('span', { class: 'poin-strip__amount', text: summary.pointsLabel }),
+      summary.tier ? el('span', { class: 'poin-strip__tier', text: summary.tier }) : null,
+    ),
+    linkButton('/poin', 'Tukar poin', 'primary', { class: 'btn--compact' }),
+  );
+}
+
+function poinSkeleton(): HTMLElement {
+  return el(
+    'section',
+    { class: 'poin-strip poin-strip--skeleton', attrs: { 'aria-hidden': 'true' } },
+    el(
+      'div',
+      { class: 'poin-strip__main' },
+      el('span', { class: 'skeleton skeleton--text', style: { width: '90px' } }),
+      el('span', { class: 'skeleton skeleton--text', style: { width: '150px', height: '26px' } }),
+    ),
+    el('span', { class: 'skeleton skeleton--block', style: { width: '104px', height: '36px' } }),
+  );
+}
+
 function activePlanCard(plan: ActivePlanView): HTMLElement {
   if (!plan.packages.length && !plan.benefits.length) {
     return emptyState('Belum ada paket aktif', 'Paket yang aktif akan tampil di sini.', linkButton('/paket', 'Beli paket', 'secondary'));
@@ -189,6 +219,7 @@ export function renderDashboard(): HTMLElement {
   const root = el('main', { class: 'page' });
   const balanceSlot = el('div', {}, balanceSkeleton());
   const summarySlot = el('div', {}, skeletonCard(4));
+  const poinSlot = el('div', {}, poinSkeleton());
   const activePlanSlot = el('div', {}, skeletonCard(3));
   const packagesSlot = el('div', {}, el('div', { class: 'package-grid' }, skeletonCard(2), skeletonCard(2), skeletonCard(2), skeletonCard(2)));
   const hotSlot = el('div', { class: 'sku-hot-grid' }, skeletonCard(2), skeletonCard(2), skeletonCard(2), skeletonCard(2));
@@ -205,6 +236,27 @@ export function renderDashboard(): HTMLElement {
       const message = errorMessage(err);
       balanceSlot.replaceChildren(errorState('Saldo belum bisa dimuat', message, () => void loadAccount()));
       summarySlot.replaceChildren(errorState('Akun belum bisa dimuat', message, () => void loadAccount()));
+    }
+  }
+
+  async function loadPoints(): Promise<void> {
+    poinSlot.replaceChildren(poinSkeleton());
+    try {
+      poinSlot.replaceChildren(poinStrip(await api.rewardSummary()));
+    } catch (err) {
+      poinSlot.replaceChildren(
+        el(
+          'section',
+          { class: 'poin-strip poin-strip--error' },
+          el(
+            'div',
+            { class: 'poin-strip__main' },
+            el('span', { class: 'poin-strip__label' }, icon('gift', 16), 'SmartPoin'),
+            el('span', { class: 'small muted', text: errorMessage(err) }),
+          ),
+          button('Coba lagi', 'secondary', { class: 'btn--compact', on: { click: () => void loadPoints() } }),
+        ),
+      );
     }
   }
 
@@ -274,6 +326,7 @@ export function renderDashboard(): HTMLElement {
     pageHead(`Halo, ${formatMdn(state.session.mdn)}`, 'Ringkasan pulsa, paket, dan aktivitas terakhir akun SmartFren-mu.'),
     state.config.demo ? demoNotice() : null,
     el('div', { class: 'dashboard-grid' }, balanceSlot, summarySlot),
+    poinSlot,
     el(
       'section',
       { class: 'section', attrs: { 'aria-labelledby': 'active-plan-title' } },
@@ -322,6 +375,7 @@ export function renderDashboard(): HTMLElement {
   );
 
   void loadAccount();
+  void loadPoints();
   void loadActivePlan();
   void loadPackages();
   void loadHot();

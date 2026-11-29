@@ -40,6 +40,7 @@ export function topbar(state: AppState, active: string, onLogout: () => void): H
         navLink('/', 'Beranda', active),
         navLink('/paket', 'Paket', active),
         navLink('/sku', 'All SKU', active),
+        navLink('/poin', 'Poin', active),
         navLink('/riwayat', 'Riwayat', active),
       ),
       el(
@@ -105,6 +106,7 @@ export function bottomNav(active: string): HTMLElement {
       bottomLink('/', 'Beranda', 'wallet', active),
       bottomLink('/paket', 'Paket', 'package', active),
       bottomLink('/sku', 'All SKU', 'layers', active),
+      bottomLink('/poin', 'Poin', 'gift', active),
       bottomLink('/riwayat', 'Riwayat', 'history', active),
       bottomLink('/akun', 'Akun', 'user', active),
     ),
