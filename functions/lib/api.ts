@@ -1,13 +1,11 @@
 import type { AdminSessionView, ApiConfig, PackageView, PulsaResultView, SessionView, SkuInput } from '../../shared/types.ts';
 import { adminCookie, adminPassword, adminSessionView, clearedAdminCookie, hasAdminSession, requireAdmin, verifyAdminPassword } from './admin.ts';
-import { loginEmail, normalizeMdn, refreshAuth, requestOtp, validateMdn, verifyOtp } from './auth.ts';
+import { normalizeMdn, refreshAuth, requestOtp, validateMdn, verifyOtp } from './auth.ts';
 import { findPackage, getAccount, getActivePlan, getCatalog, getHistory, getSubInfo } from './catalog.ts';
 import type { Env } from './config.ts';
 import { BRAND_NAME, VERSION, isDemo } from './config.ts';
 import {
-  DEMO_EMAIL,
   DEMO_OTP,
-  DEMO_PASSWORD,
   demoAccount,
   demoActivePlan,
   demoCatalog,
@@ -176,32 +174,6 @@ async function otpVerify(ctx: Context): Promise<Response> {
     });
   }
   const result = await verifyOtp(ctx.env, mdn, otp);
-  return newSession(ctx, result);
-}
-
-async function emailLogin(ctx: Context): Promise<Response> {
-  assertSameOrigin(ctx.request);
-  const body = await readJson(ctx.request);
-  const email = typeof body.email === 'string' ? body.email : '';
-  const password = typeof body.password === 'string' ? body.password : '';
-  const limit = isDemo(ctx.env) ? 60 : 5;
-  if (!takeToken(`email-login:${clientKey(ctx.request)}`, limit, 10 * 60 * 1000)) {
-    throw appError(429, 'RATE_LIMITED', 'Terlalu banyak percobaan masuk. Coba lagi beberapa menit.');
-  }
-  if (isDemo(ctx.env)) {
-    if (email.trim().toLowerCase() !== DEMO_EMAIL || password !== DEMO_PASSWORD) {
-      throw appError(400, 'INVALID_CREDENTIALS', 'Email atau password demo salah.');
-    }
-    return newSession(ctx, {
-      mdn: '62881000000000',
-      email: DEMO_EMAIL,
-      refreshToken: 'demo-refresh-token',
-      sessionId: 'demo-session',
-      sessionExp: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
-    });
-  }
-  const result = await loginEmail(ctx.env, email, password);
-  if (!result.mdn) throw appError(502, 'LOGIN_SHAPE', 'Server tidak mengirim nomor untuk akun ini.');
   return newSession(ctx, result);
 }
 
@@ -591,7 +563,6 @@ export async function handleApi(request: Request, env: Env, rawPath: string | st
     if (method === 'GET' && path.length === 1 && path[0] === 'health') return finish(ctx, { ok: true, demo: isDemo(env) });
     if (method === 'POST' && path.join('/') === 'auth/otp/request') return await otpRequest(ctx);
     if (method === 'POST' && path.join('/') === 'auth/otp/verify') return await otpVerify(ctx);
-    if (method === 'POST' && path.join('/') === 'auth/email') return await emailLogin(ctx);
     if (method === 'POST' && path.join('/') === 'auth/logout') return await logoutEndpoint(ctx);
     if (method === 'GET' && path.join('/') === 'admin/session') return await adminSessionEndpoint(ctx);
     if (method === 'POST' && path.join('/') === 'admin/login') return await adminLoginEndpoint(ctx);

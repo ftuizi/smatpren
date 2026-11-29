@@ -6,20 +6,16 @@ import { navigate } from '../lib/router';
 import { getState, setSession } from '../lib/store';
 import { brand, demoNotice, fieldError, notice, themeButton } from '../components';
 
-type Mode = 'phone' | 'email';
 type Phase = 'phone' | 'otp';
 
 interface Draft {
   mdn: string;
   otp: string;
-  email: string;
-  password: string;
 }
 
 export function renderLogin(): HTMLElement {
   const state = getState();
-  const draft: Draft = { mdn: '', otp: '', email: '', password: '' };
-  let mode: Mode = 'phone';
+  const draft: Draft = { mdn: '', otp: '' };
   let phase: Phase = 'phone';
   let busy = false;
   let error: string | null = null;
@@ -101,23 +97,6 @@ export function renderLogin(): HTMLElement {
       busy = false;
       render();
       root.querySelector<HTMLInputElement>('[name="otp"]')?.focus();
-    }
-  }
-
-  async function emailLogin(form: HTMLFormElement): Promise<void> {
-    readDraft(form);
-    if (busy) return;
-    error = null;
-    busy = true;
-    render();
-    try {
-      const session = await api.emailLogin(draft.email, draft.password);
-      setSession(session);
-      navigate('/');
-    } catch (err) {
-      error = err instanceof ApiError ? err.message : 'Tidak bisa masuk dengan email.';
-      busy = false;
-      render();
     }
   }
 
@@ -218,66 +197,13 @@ export function renderLogin(): HTMLElement {
           class: 'btn--block',
           attrs: { type: 'submit', 'data-submit': 'true' },
         }),
-        mode === 'phone' && phase === 'otp'
+        phase === 'otp'
           ? el('span', { class: 'field__hint', text: 'Belum menerima kode? Tunggu 30 detik lalu kirim ulang.' })
           : null,
       ),
     );
 
-    const emailForm = el(
-      'form',
-      {
-        class: 'auth-form',
-        on: {
-          submit: (event) => {
-            event.preventDefault();
-            void emailLogin(event.currentTarget as HTMLFormElement);
-          },
-        },
-      },
-      el(
-        'div',
-        { class: 'field' },
-        el('label', { class: 'field__label', text: 'Email', attrs: { for: 'email' } }),
-        el('input', {
-          class: 'input',
-          attrs: {
-            id: 'email',
-            name: 'email',
-            type: 'email',
-            autocomplete: 'email',
-            placeholder: 'nama@email.com',
-            value: draft.email,
-            required: true,
-          },
-        }),
-      ),
-      el(
-        'div',
-        { class: 'field' },
-        el('label', { class: 'field__label', text: 'Password', attrs: { for: 'password' } }),
-        el('input', {
-          class: 'input',
-          attrs: {
-            id: 'password',
-            name: 'password',
-            type: 'password',
-            autocomplete: 'current-password',
-            placeholder: 'Password akun SmartFren',
-            value: draft.password,
-            required: true,
-          },
-        }),
-      ),
-      fieldError(error),
-      el(
-        'div',
-        { class: 'auth-form__actions' },
-        button('Masuk dengan email', 'primary', { class: 'btn--block', attrs: { type: 'submit' } }),
-      ),
-    );
-
-    const submitButton = (mode === 'phone' ? phoneForm : emailForm).querySelector<HTMLButtonElement>('button[type="submit"]');
+    const submitButton = phoneForm.querySelector<HTMLButtonElement>('button[type="submit"]');
     if (submitButton) setBusy(submitButton, busy);
 
     const card = el(
@@ -286,50 +212,17 @@ export function renderLogin(): HTMLElement {
       el(
         'div',
         { class: 'auth-card__head' },
-        el('h2', { class: 'auth-card__title', text: mode === 'phone' && phase === 'otp' ? 'Masukkan kode OTP' : 'Masuk ke akunmu' }),
+        el('h2', { class: 'auth-card__title', text: phase === 'otp' ? 'Masukkan kode OTP' : 'Masuk ke akunmu' }),
         el('p', {
           class: 'auth-card__sub',
           text:
-            mode === 'phone' && phase === 'otp'
+            phase === 'otp'
               ? 'Periksa SMS dari SmartFren. Kode berlaku terbatas, jangan bagikan ke siapa pun.'
-              : 'Gunakan nomor SmartFren atau akun email yang terhubung.',
+              : 'Masuk dengan nomor SmartFren yang aktif menerima SMS.',
         }),
       ),
-      el(
-        'div',
-        { class: 'segmented auth-tabs', attrs: { role: 'tablist', 'aria-label': 'Metode masuk' } },
-        el('button', {
-          class: 'segmented__btn',
-          text: 'Nomor HP',
-          attrs: { type: 'button', role: 'tab', 'aria-selected': String(mode === 'phone') },
-          on: {
-            click: () => {
-              if (mode === 'phone') return;
-              mode = 'phone';
-              phase = 'phone';
-              error = null;
-              render();
-            },
-          },
-        }),
-        el('button', {
-          class: 'segmented__btn',
-          text: 'Email',
-          attrs: { type: 'button', role: 'tab', 'aria-selected': String(mode === 'email') },
-          on: {
-            click: () => {
-              if (mode === 'email') return;
-              mode = 'email';
-              phase = 'phone';
-              error = null;
-              render();
-            },
-          },
-        }),
-      ),
-      mode === 'phone' ? phoneForm : emailForm,
+      phoneForm,
       state.config.demo ? el('div', { class: 'auth-demo' }, demoNotice()) : null,
-      state.config.demo ? el('p', { class: 'auth-foot', text: 'Email demo: demo@smatpren.id · password demo1234' }) : null,
     );
 
     const authPanel = el(
@@ -368,7 +261,7 @@ export function renderLogin(): HTMLElement {
 
     root.replaceChildren(brandPanel, authPanel);
     if (remaining() > 0) startTimer();
-    if (phase === 'otp' && mode === 'phone') root.querySelector<HTMLInputElement>('[name="otp"]')?.focus();
+    if (phase === 'otp') root.querySelector<HTMLInputElement>('[name="otp"]')?.focus();
   }
 
   render();

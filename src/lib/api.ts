@@ -104,7 +104,6 @@ export const api = {
   session: () => request<SessionView>('/api/session'),
   requestOtp: (mdn: string) => request<OtpRequestView>('/api/auth/otp/request', json({ mdn })),
   verifyOtp: (mdn: string, otp: string) => request<SessionView>('/api/auth/otp/verify', json({ mdn, otp })),
-  emailLogin: (email: string, password: string) => request<SessionView>('/api/auth/email', json({ email, password })),
   logout: () => request<{ loggedOut: boolean }>('/api/auth/logout', json({})),
   account: () => request<AccountView>('/api/account'),
   activePlan: () => request<ActivePlanView>('/api/active-plan'),

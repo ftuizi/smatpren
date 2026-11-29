@@ -248,7 +248,6 @@ Untuk demo publik, set `DEMO_MODE=1` di dashboard Pages lalu deploy ulang. Untuk
 | GET | `/api/session` | status sesi, refresh bila perlu |
 | POST | `/api/auth/otp/request` | kirim OTP |
 | POST | `/api/auth/otp/verify` | verifikasi OTP + set cookie |
-| POST | `/api/auth/email` | login email |
 | POST | `/api/auth/logout` | hapus cookie |
 | GET | `/api/account` | saldo, status, offer |
 | GET | `/api/active-plan` | paket aktif dan manfaatnya (perlu sesi) |

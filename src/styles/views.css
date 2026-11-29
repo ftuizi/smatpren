@@ -128,10 +128,6 @@
   font-size: 0.9rem;
 }
 
-.auth-tabs {
-  margin-bottom: var(--space-5);
-}
-
 .auth-form {
   display: flex;
   flex-direction: column;
@@ -162,13 +158,6 @@
 
 .auth-demo {
   margin-top: var(--space-5);
-}
-
-.auth-foot {
-  margin-top: var(--space-6);
-  color: var(--ink-3);
-  font-size: 0.74rem;
-  text-align: center;
 }
 
 .dashboard-grid {

@@ -107,20 +107,6 @@ export async function verifyOtp(env: Env, mdnInput: string, otp: string): Promis
   }
 }
 
-export async function loginEmail(env: Env, emailInput: string, password: string): Promise<LoginResult> {
-  const email = emailInput.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw appError(400, 'INVALID_EMAIL', 'Email tidak valid.');
-  if (password.length < 6) throw appError(400, 'INVALID_PASSWORD', 'Password minimal 6 karakter.');
-  const res = await fetchJson(`${HOSTS.sfpasV4}/signin/email`, env, {
-    method: 'POST',
-    body: { email, password },
-  });
-  ensureSuccess(res.json, res.status, res.ok, 'Email atau password salah.');
-  const parsed = parseLogin(res.json);
-  if (!parsed.refreshToken) throw appError(502, 'LOGIN_SHAPE', 'Server login tidak mengirim refresh token.');
-  return { ...parsed, email: parsed.email ?? email };
-}
-
 export async function refreshAuth(env: Env, refreshToken: string, fallbackMdn = ''): Promise<LoginResult> {
   const res = await fetchJson(`${HOSTS.sfpasV4}/signin/refresh-token`, env, {
     method: 'POST',

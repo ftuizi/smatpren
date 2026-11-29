@@ -151,18 +151,4 @@ describe('demo api', () => {
     expect(blocked.status).toBe(429);
     expect((await blocked.json()).error.code).toBe('RATE_LIMITED');
   });
-
-  test('rate limits email login per IP', async () => {
-    const headers = { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.11' };
-    const attempt = () =>
-      req('/api/auth/email', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ email: 'demo@smatpren.id', password: 'demo1234' }),
-      });
-    for (let i = 0; i < 60; i += 1) expect((await attempt()).status).toBe(200);
-    const blocked = await attempt();
-    expect(blocked.status).toBe(429);
-    expect((await blocked.json()).error.code).toBe('RATE_LIMITED');
-  });
 });

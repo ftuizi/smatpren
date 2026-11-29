@@ -13,8 +13,6 @@ import type {
 import { appError } from './errors.ts';
 
 export const DEMO_OTP = '123456';
-export const DEMO_EMAIL = 'demo@smatpren.id';
-export const DEMO_PASSWORD = 'demo1234';
 export const DEMO_BALANCE = 50_000;
 
 const DEMO_PACKAGES: CatalogView['packages'] = [
