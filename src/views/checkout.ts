@@ -59,7 +59,6 @@ function rawPanel(raw: unknown): HTMLElement | null {
       el('h3', { class: 'raw-response__title', text: 'Respons SmartFren' }),
       copyButton(text, 'Salin JSON'),
     ),
-    el('p', { class: 'small muted', text: 'Body respons asli dari server, diformat sebagai JSON.' }),
     el('pre', {}, el('code', { text })),
   );
 }
