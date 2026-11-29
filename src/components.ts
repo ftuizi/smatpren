@@ -45,6 +45,14 @@ export function topbar(state: AppState, active: string, onLogout: () => void): H
       el(
         'div',
         { class: 'topbar__actions' },
+        el('a', {
+          class: 'icon-btn topbar__social',
+          attrs: { href: 'https://t.me/f_2ez_top', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Telegram', title: 'Telegram' },
+        }, icon('telegram')),
+        el('a', {
+          class: 'icon-btn topbar__social',
+          attrs: { href: 'https://github.com/ftuizi', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'GitHub', title: 'GitHub' },
+        }, icon('github')),
         el('button', {
           class: 'icon-btn',
           attrs: { type: 'button', 'aria-label': theme === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap', title: 'Ganti tema' },

@@ -89,6 +89,10 @@
 }
 
 @media (max-width: 640px) {
+  .topbar__social {
+    display: none;
+  }
+
   .topbar__actions {
     gap: 2px;
   }
