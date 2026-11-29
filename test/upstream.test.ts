@@ -110,9 +110,33 @@ describe('catalog adapter', () => {
       });
     const plan = await getActivePlan(env, 'session');
     expect(plan.packages[0]).toMatchObject({ code: 'SPUNL5G7DDOB', name: 'Best eSIM 5G Try On 7 Hari' });
-    expect(plan.benefits.map((benefit) => benefit.amount)).toEqual(['Sepuasnya', '28,1 MB']);
+    expect(plan.benefits.map((benefit) => benefit.amount)).toEqual(['Sepuasnya', '28,7 MB']);
     const params = bodyOf(calls[0]!).params as string[];
     expect(params.slice(0, 2)).toEqual(['session', 'session']);
+  });
+
+  test('converts a FUP-labelled KB benefit to GB', async () => {
+    responder = () =>
+      json({
+        result: {
+          status: '0',
+          data: {
+            benefits: {
+              resultMainBenefit: [
+                {
+                  benName: 'Benefit Akumulatif Harian #AntiHangus',
+                  benAmount: '2000000',
+                  desc: 'FUP',
+                  acctResName: 'SF Limitless Internet (Y) (Kb)',
+                  benType: 'data',
+                },
+              ],
+            },
+          },
+        },
+      });
+    const plan = await getActivePlan(env, 'session');
+    expect(plan.benefits[0]).toMatchObject({ label: 'Benefit Akumulatif Harian #AntiHangus', amount: '2 GB' });
   });
 
   test('normalizes a package with benefits and price', () => {

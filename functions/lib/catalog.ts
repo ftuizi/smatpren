@@ -41,8 +41,8 @@ function quotaAmount(amount: string, unit: string): string {
   if (!raw || !Number.isFinite(value)) return raw;
   const normalizedUnit = unit.trim().toUpperCase();
   if (normalizedUnit === 'KB') {
-    if (value >= 1_048_576) return `${(value / 1_048_576).toLocaleString('id-ID', { maximumFractionDigits: 1 })} GB`;
-    if (value >= 1024) return `${(value / 1024).toLocaleString('id-ID', { maximumFractionDigits: 1 })} MB`;
+    if (value >= 1_000_000) return `${(value / 1_000_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} GB`;
+    if (value >= 1000) return `${(value / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} MB`;
     return `${value.toLocaleString('id-ID')} KB`;
   }
   if (normalizedUnit === 'DETIK') {
@@ -50,6 +50,16 @@ function quotaAmount(amount: string, unit: string): string {
     return `${value.toLocaleString('id-ID')} Detik`;
   }
   return [value.toLocaleString('id-ID'), unit].filter(Boolean).join(' ');
+}
+
+const UNIT_LABELS = /^(kb|mb|gb|tb|detik)$/i;
+
+function benefitUnit(row: Record<string, unknown>): string {
+  const desc = (pickString(row, 'desc') ?? pickString(row, 'unit') ?? '').trim();
+  if (UNIT_LABELS.test(desc)) return desc;
+  const resource = pickString(row, 'acctResName') ?? '';
+  const match = /\((kb|mb|gb|tb)\)/i.exec(resource);
+  return match ? (match[1] ?? '').toUpperCase() : desc;
 }
 
 function benefitValue(product: Record<string, unknown>, matcher: RegExp): string {
@@ -251,7 +261,7 @@ export async function getActivePlan(env: Env, session: string): Promise<ActivePl
     const label =
       pickString(row, 'benName') ?? pickString(row, 'benLabel') ?? pickString(row, 'acctResName') ?? pickString(row, 'label') ?? '';
     const amountRaw = pickString(row, 'benAmount') ?? pickString(row, 'amount') ?? '';
-    const unit = pickString(row, 'desc') ?? pickString(row, 'unit') ?? '';
+    const unit = benefitUnit(row);
     if (!label && !amountRaw) continue;
     const amount = amountRaw ? quotaAmount(amountRaw, unit) : '';
     const expires = pickString(row, 'benRemExpDate') ?? pickString(row, 'benExpDate') ?? null;
