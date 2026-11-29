@@ -73,6 +73,15 @@ describe('demo api', () => {
     expect((await history.json()).items.length).toBe(3);
   });
 
+  test('serves the active plan for the dashboard', async () => {
+    const cookie = await login();
+    const res = await req('/api/active-plan', { headers: { Cookie: cookie } });
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.packages.length).toBeGreaterThan(0);
+    expect(body.benefits.length).toBeGreaterThan(0);
+  });
+
   test('resolves a custom SKU code for detail, quote and purchase', async () => {
     const cookie = await login();
     const detail = await req('/api/packages/GB1GB', { headers: { Cookie: cookie } });

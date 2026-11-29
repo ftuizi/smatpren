@@ -1,4 +1,14 @@
-import type { AccountView, BenefitView, CatalogView, HistoryItem, HistoryView, PackageView } from '../../shared/types.ts';
+import type {
+  AccountView,
+  ActivePlanBenefitView,
+  ActivePlanPackageView,
+  ActivePlanView,
+  BenefitView,
+  CatalogView,
+  HistoryItem,
+  HistoryView,
+  PackageView,
+} from '../../shared/types.ts';
 import type { Env } from './config.ts';
 import { DEVICE, HOSTS, lang } from './config.ts';
 import { appError } from './errors.ts';
@@ -23,6 +33,23 @@ function stripHtml(value: string): string {
     .replace(/&nbsp;/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function quotaAmount(amount: string, unit: string): string {
+  const raw = amount.trim();
+  const value = Number(raw.replace(',', '.'));
+  if (!raw || !Number.isFinite(value)) return raw;
+  const normalizedUnit = unit.trim().toUpperCase();
+  if (normalizedUnit === 'KB') {
+    if (value >= 1_048_576) return `${(value / 1_048_576).toLocaleString('id-ID', { maximumFractionDigits: 1 })} GB`;
+    if (value >= 1024) return `${(value / 1024).toLocaleString('id-ID', { maximumFractionDigits: 1 })} MB`;
+    return `${value.toLocaleString('id-ID')} KB`;
+  }
+  if (normalizedUnit === 'DETIK') {
+    if (value >= 60) return `${(value / 60).toLocaleString('id-ID', { maximumFractionDigits: 1 })} Menit`;
+    return `${value.toLocaleString('id-ID')} Detik`;
+  }
+  return [value.toLocaleString('id-ID'), unit].filter(Boolean).join(' ');
 }
 
 function benefitValue(product: Record<string, unknown>, matcher: RegExp): string {
@@ -100,8 +127,8 @@ function mergePackage(map: Map<string, PackageView>, item: PackageView | null): 
   if (existing.benefits.length === 0 && item.benefits.length > 0) existing.benefits = item.benefits;
 }
 
-function rpcParams(session: string, env: Env): unknown[] {
-  return [
+function rpcParams(session: string, env: Env, layout: 'A12' | 'A13' = 'A12'): unknown[] {
+  const params = [
     session,
     DEVICE.deviceOS,
     DEVICE.manufacturer,
@@ -115,6 +142,8 @@ function rpcParams(session: string, env: Env): unknown[] {
     DEVICE.smsNotif,
     DEVICE.display,
   ];
+  if (layout === 'A13') params.splice(1, 0, session);
+  return params;
 }
 
 async function rpc(
@@ -174,6 +203,64 @@ export async function getAccount(env: Env, session: string, mdn: string): Promis
     locationName: pickString(info, 'LocationName') ?? pickString(info, 'locationName') ?? null,
     isDemo: false,
   };
+}
+
+export async function getActivePlan(env: Env, session: string): Promise<ActivePlanView> {
+  const res = await fetchJson(`${HOSTS.info}/get-active-plan-info?getActivePlanInfo`, env, {
+    method: 'POST',
+    body: {
+      id: 0,
+      jsonrpc: '2.0',
+      method: 'getActivePlanInfo',
+      params: rpcParams(session, env, 'A13'),
+    },
+  });
+  if (!res.ok) throw appError(502, 'UPSTREAM_HTTP', upstreamMessage(res.json, `HTTP ${res.status} dari SmartFren.`));
+  const result = pick(res.json, 'result') ?? res.json;
+  const status = pick(result, 'status');
+  if (status !== undefined && status !== null && !['0', '1', '00', '200'].includes(String(status))) {
+    return { packages: [], benefits: [], demo: false };
+  }
+  const data = asRecord(pick(result, 'data') ?? result);
+  const benefitsRoot = asRecord(pick(data, 'benefits') ?? data);
+  const packageRows = pickArray(benefitsRoot, 'resultPackages').length
+    ? pickArray(benefitsRoot, 'resultPackages')
+    : pickArray(data, 'resultPackages');
+  const packages = packageRows
+    .map((raw): ActivePlanPackageView | null => {
+      const row = asRecord(raw);
+      const name = pickString(row, 'packName') ?? pickString(row, 'name') ?? '';
+      if (!name) return null;
+      return {
+        code: pickString(row, 'packID') ?? pickString(row, 'partCode') ?? '',
+        name,
+        expires: pickString(row, 'packExpDate') ?? null,
+        expiresLabel: pickString(row, 'expDateLabel') ?? null,
+      };
+    })
+    .filter((row): row is ActivePlanPackageView => row !== null);
+  const benefitRows = [
+    ...pickArray(benefitsRoot, 'resultMainBenefit'),
+    ...pickArray(benefitsRoot, 'resultOtherBenefit'),
+  ];
+  const source = benefitRows.length ? benefitRows : pickArray(data, 'resultRemainingMyActivePlan');
+  const seen = new Set<string>();
+  const benefits: ActivePlanBenefitView[] = [];
+  for (const raw of source) {
+    const row = asRecord(raw);
+    const label =
+      pickString(row, 'benName') ?? pickString(row, 'benLabel') ?? pickString(row, 'acctResName') ?? pickString(row, 'label') ?? '';
+    const amountRaw = pickString(row, 'benAmount') ?? pickString(row, 'amount') ?? '';
+    const unit = pickString(row, 'desc') ?? pickString(row, 'unit') ?? '';
+    if (!label && !amountRaw) continue;
+    const amount = amountRaw ? quotaAmount(amountRaw, unit) : '';
+    const expires = pickString(row, 'benRemExpDate') ?? pickString(row, 'benExpDate') ?? null;
+    const key = `${label}|${amount}|${expires ?? ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    benefits.push({ label, amount, expires, type: pickString(row, 'benType') ?? pickString(row, 'type') ?? '' });
+  }
+  return { packages, benefits, demo: false };
 }
 
 export async function getCatalog(env: Env, session: string, mdn: string): Promise<CatalogView> {

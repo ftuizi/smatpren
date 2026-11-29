@@ -1,7 +1,7 @@
 import type { AdminSessionView, ApiConfig, PackageView, PulsaResultView, SessionView, SkuInput } from '../../shared/types.ts';
 import { adminCookie, adminPassword, adminSessionView, clearedAdminCookie, hasAdminSession, requireAdmin, verifyAdminPassword } from './admin.ts';
 import { loginEmail, normalizeMdn, refreshAuth, requestOtp, validateMdn, verifyOtp } from './auth.ts';
-import { findPackage, getAccount, getCatalog, getHistory, getSubInfo } from './catalog.ts';
+import { findPackage, getAccount, getActivePlan, getCatalog, getHistory, getSubInfo } from './catalog.ts';
 import type { Env } from './config.ts';
 import { BRAND_NAME, VERSION, isDemo } from './config.ts';
 import {
@@ -9,6 +9,7 @@ import {
   DEMO_OTP,
   DEMO_PASSWORD,
   demoAccount,
+  demoActivePlan,
   demoCatalog,
   demoHistory,
   demoPackage,
@@ -198,6 +199,12 @@ async function accountEndpoint(ctx: Context): Promise<Response> {
   const session = await loadUser(ctx);
   if (session.demo) return finish(ctx, demoAccount(session.mdn));
   return finish(ctx, await getAccount(ctx.env, session.sessionId, session.mdn));
+}
+
+async function activePlanEndpoint(ctx: Context): Promise<Response> {
+  const session = await loadUser(ctx);
+  if (session.demo) return finish(ctx, demoActivePlan());
+  return finish(ctx, await getActivePlan(ctx.env, session.sessionId));
 }
 
 async function resolvePackage(ctx: Context, session: SessionData, code: string): Promise<PackageView> {
@@ -520,6 +527,7 @@ export async function handleApi(request: Request, env: Env, rawPath: string | st
     if (method === 'GET' && path.join('/') === 'skus/hot') return await hotSkuEndpoint(ctx);
     if (method === 'GET' && path.length === 1 && path[0] === 'skus') return await skuListEndpoint(ctx);
     if (method === 'GET' && path.length === 1 && path[0] === 'account') return await accountEndpoint(ctx);
+    if (method === 'GET' && path.length === 1 && path[0] === 'active-plan') return await activePlanEndpoint(ctx);
     if (method === 'GET' && path.length === 1 && path[0] === 'packages') return await packagesEndpoint(ctx);
     if (method === 'GET' && path.length === 2 && path[0] === 'packages') return await packageEndpoint(ctx, requireCode(path[1]));
     if (method === 'GET' && path.join('/') === 'checkout/quote') {

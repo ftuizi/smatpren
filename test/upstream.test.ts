@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { normalizeMdn, requestOtp, validateMdn, verifyOtp } from '../functions/lib/auth.ts';
-import { getAccount, getCatalog, getHistory, getPackageDetail, normalizePackage } from '../functions/lib/catalog.ts';
+import { getAccount, getActivePlan, getCatalog, getHistory, getPackageDetail, normalizePackage } from '../functions/lib/catalog.ts';
 import { buyWithBalance, createQrisOrder, getPaymentStatus, qrisMethod } from '../functions/lib/payments.ts';
 import type { PackageView } from '../shared/types.ts';
 import type { Env } from '../functions/lib/config.ts';
@@ -88,6 +88,33 @@ describe('auth adapter', () => {
 });
 
 describe('catalog adapter', () => {
+  test('normalizes active plan packages and benefits', async () => {
+    responder = () =>
+      json({
+        result: {
+          status: '0',
+          data: {
+            benefits: {
+              resultPackages: [
+                { packID: 'SPUNL5G7DDOB', packName: 'Best eSIM 5G Try On 7 Hari', expDateLabel: 'Aktif hingga 04 Dec 2026' },
+              ],
+              resultMainBenefit: [
+                { benName: 'Internet 5G', benAmount: 'Sepuasnya', desc: 'Detik', benRemExpDate: '5 Hari Lagi', benType: 'voice' },
+              ],
+              resultOtherBenefit: [
+                { benName: 'Kuota ISIGO', benAmount: '28746', desc: 'KB', benExpDate: '29/12/2026', benType: 'data' },
+              ],
+            },
+          },
+        },
+      });
+    const plan = await getActivePlan(env, 'session');
+    expect(plan.packages[0]).toMatchObject({ code: 'SPUNL5G7DDOB', name: 'Best eSIM 5G Try On 7 Hari' });
+    expect(plan.benefits.map((benefit) => benefit.amount)).toEqual(['Sepuasnya', '28,1 MB']);
+    const params = bodyOf(calls[0]!).params as string[];
+    expect(params.slice(0, 2)).toEqual(['session', 'session']);
+  });
+
   test('normalizes a package with benefits and price', () => {
     const normalized = normalizePackage(
       {

@@ -1,5 +1,6 @@
 import type {
   AccountView,
+  ActivePlanView,
   CatalogView,
   HistoryView,
   PackageView,
@@ -249,6 +250,25 @@ export function demoAccount(mdn: string): AccountView {
     canPurchaseWithBalance: true,
     locationName: 'SLEMAN',
     isDemo: true,
+  };
+}
+
+export function demoActivePlan(): ActivePlanView {
+  return {
+    packages: [
+      {
+        code: 'UNL40K28D5G_CLM',
+        name: 'Unlimited 5G · 28 Hari',
+        expires: null,
+        expiresLabel: 'Aktif hingga 28 Des 2026',
+      },
+    ],
+    benefits: [
+      { label: 'Internet 5G', amount: 'Sepuasnya', expires: '28 Hari Lagi', type: 'data' },
+      { label: 'Bonus Kuota 4G', amount: '2 GB/Hari', expires: '28 Hari Lagi', type: 'data' },
+      { label: 'Nelpon ke SMARTFREN, XL, AXIS', amount: 'Sepuasnya', expires: '28 Hari Lagi', type: 'voice' },
+    ],
+    demo: true,
   };
 }
 

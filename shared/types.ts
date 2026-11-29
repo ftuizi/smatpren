@@ -37,6 +37,26 @@ export interface AccountView {
   isDemo: boolean;
 }
 
+export interface ActivePlanPackageView {
+  code: string;
+  name: string;
+  expires: string | null;
+  expiresLabel: string | null;
+}
+
+export interface ActivePlanBenefitView {
+  label: string;
+  amount: string;
+  expires: string | null;
+  type: string;
+}
+
+export interface ActivePlanView {
+  packages: ActivePlanPackageView[];
+  benefits: ActivePlanBenefitView[];
+  demo: boolean;
+}
+
 export interface BenefitView {
   label: string;
   value: string;

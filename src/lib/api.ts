@@ -1,5 +1,6 @@
 import type {
   AccountView,
+  ActivePlanView,
   AdminSessionView,
   ApiConfig,
   ApiErrorPayload,
@@ -91,6 +92,7 @@ export const api = {
   emailLogin: (email: string, password: string) => request<SessionView>('/api/auth/email', json({ email, password })),
   logout: () => request<{ loggedOut: boolean }>('/api/auth/logout', json({})),
   account: () => request<AccountView>('/api/account'),
+  activePlan: () => request<ActivePlanView>('/api/active-plan'),
   packages: () => request<CatalogView>('/api/packages'),
   package: (code: string) => request<PackageView>(`/api/packages/${encodeURIComponent(code)}`),
   quote: (code: string) => request<QuoteView>(`/api/checkout/quote?code=${encodeURIComponent(code)}`),

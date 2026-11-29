@@ -1,4 +1,4 @@
-import type { AccountView, CatalogView, HistoryView, HotSkuView, PackageView } from '../../shared/types';
+import type { AccountView, ActivePlanView, CatalogView, HistoryView, HotSkuView, PackageView } from '../../shared/types';
 import { api, ApiError } from '../lib/api';
 import { append, el, linkButton } from '../lib/dom';
 import { formatMdn, initials } from '../lib/format';
@@ -109,6 +109,63 @@ function fact(label: string, value: string): HTMLElement {
   );
 }
 
+function activePlanCard(plan: ActivePlanView): HTMLElement {
+  if (!plan.packages.length && !plan.benefits.length) {
+    return emptyState('Belum ada paket aktif', 'Paket yang aktif akan tampil di sini.', linkButton('/paket', 'Beli paket', 'secondary'));
+  }
+  return el(
+    'div',
+    { class: 'stack' },
+    plan.packages.length
+      ? el(
+          'div',
+          { class: 'active-plan__grid' },
+          ...plan.packages.map((pkg) =>
+            el(
+              'article',
+              { class: 'card card--pad active-plan__card' },
+              el(
+                'div',
+                { class: 'active-plan__head' },
+                statusChip('Aktif', 'success'),
+                pkg.expiresLabel
+                  ? el('span', { class: 'small muted', text: pkg.expiresLabel })
+                  : pkg.expires
+                    ? el('span', { class: 'small muted', text: pkg.expires })
+                    : null,
+              ),
+              el('h3', { class: 'active-plan__name', text: pkg.name }),
+            ),
+          ),
+        )
+      : null,
+    plan.benefits.length
+      ? el(
+          'div',
+          { class: 'card card--pad stack' },
+          el('h3', { class: 'active-plan__name', text: 'Manfaat aktif' }),
+          el(
+            'ul',
+            { class: 'active-plan__benefits' },
+            ...plan.benefits.map((benefit) =>
+              el(
+                'li',
+                { class: 'active-plan__benefit' },
+                el(
+                  'div',
+                  { class: 'stack stack--sm' },
+                  el('span', { class: 'active-plan__benefit-label', text: benefit.label || 'Manfaat' }),
+                  benefit.expires ? el('span', { class: 'small muted', text: benefit.expires }) : null,
+                ),
+                el('span', { class: 'active-plan__benefit-value', text: benefit.amount || '—' }),
+              ),
+            ),
+          ),
+        )
+      : null,
+  );
+}
+
 function pickFeatured(packages: PackageView[]): PackageView[] {
   const excluded = /diamond|free fire|mobile legends|gtunes|google play|voucher|steam|pulsa/i;
   const dataName = /unlimited|nonstop|kuota|internet|data/i;
@@ -131,6 +188,7 @@ export function renderDashboard(): HTMLElement {
   const root = el('main', { class: 'page' });
   const balanceSlot = el('div', {}, balanceSkeleton());
   const summarySlot = el('div', {}, skeletonCard(4));
+  const activePlanSlot = el('div', {}, skeletonCard(3));
   const packagesSlot = el('div', {}, el('div', { class: 'package-grid' }, skeletonCard(2), skeletonCard(2), skeletonCard(2), skeletonCard(2)));
   const hotSlot = el('div', { class: 'sku-hot-grid' }, skeletonCard(2), skeletonCard(2), skeletonCard(2), skeletonCard(2));
   const historySlot = el('div', {}, skeletonCard(3));
@@ -146,6 +204,15 @@ export function renderDashboard(): HTMLElement {
       const message = errorMessage(err);
       balanceSlot.replaceChildren(errorState('Saldo belum bisa dimuat', message, () => void loadAccount()));
       summarySlot.replaceChildren(errorState('Akun belum bisa dimuat', message, () => void loadAccount()));
+    }
+  }
+
+  async function loadActivePlan(): Promise<void> {
+    activePlanSlot.replaceChildren(skeletonCard(3));
+    try {
+      activePlanSlot.replaceChildren(activePlanCard(await api.activePlan()));
+    } catch (err) {
+      activePlanSlot.replaceChildren(errorState('Paket aktif belum bisa dimuat', errorMessage(err), () => void loadActivePlan()));
     }
   }
 
@@ -208,6 +275,17 @@ export function renderDashboard(): HTMLElement {
     el('div', { class: 'dashboard-grid' }, balanceSlot, summarySlot),
     el(
       'section',
+      { class: 'section', attrs: { 'aria-labelledby': 'active-plan-title' } },
+      el(
+        'div',
+        { class: 'section-head' },
+        el('h2', { class: 'section-title', text: 'Paket aktif', attrs: { id: 'active-plan-title' } }),
+        el('a', { class: 'section-link', attrs: { href: '/paket' } }, 'Beli paket', el('span', { attrs: { 'aria-hidden': 'true' }, text: '→' })),
+      ),
+      activePlanSlot,
+    ),
+    el(
+      'section',
       { class: 'section', attrs: { 'aria-labelledby': 'packages-title' } },
       el(
         'div',
@@ -243,6 +321,7 @@ export function renderDashboard(): HTMLElement {
   );
 
   void loadAccount();
+  void loadActivePlan();
   void loadPackages();
   void loadHot();
   void loadHistory();
