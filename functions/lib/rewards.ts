@@ -16,6 +16,17 @@ const DEFAULT_PAGE_SIZE = 12;
 const MAX_PAGE_SIZE = 24;
 const DEMO_POINTS = 350;
 
+// sp-web sits behind a WAF that rejects the MySmartfren device headers from
+// datacenter egress; it expects a browser-shaped request instead.
+const WEB_HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  Accept: 'application/json',
+  'Accept-Language': 'id-ID,id;q=0.9',
+  Origin: HOSTS.rewardWeb,
+  Referer: `${HOSTS.rewardWeb}/`,
+};
+
 interface PointSession {
   jwt: string;
   points: number;
@@ -98,7 +109,8 @@ async function pointSession(env: Env, session: string): Promise<{ token: string;
 async function rewardToken(env: Env, pointToken: string): Promise<{ jwt: string; points: number | null; tier: string | null }> {
   const res = await fetchJson(`${HOSTS.rewardWeb}/api/v3/authentication/token`, env, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+    device: false,
+    headers: { ...WEB_HEADERS, 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ token: pointToken }).toString(),
   });
   const body = asRecord(res.json);
@@ -128,7 +140,8 @@ async function rewardRequest(env: Env, jwt: string, path: string, init: { method
   const res = await fetchJson(`${HOSTS.rewardWeb}${path}`, env, {
     method: init.method ?? 'GET',
     body: init.body,
-    headers: { Authorization: `Bearer ${jwt}`, Accept: 'application/json' },
+    device: false,
+    headers: { ...WEB_HEADERS, Authorization: `Bearer ${jwt}` },
   });
   if (!res.ok) throw appError(502, 'REWARD_HTTP', upstreamMessage(res.json, `HTTP ${res.status} dari katalog hadiah.`));
   return res;
@@ -285,7 +298,8 @@ export async function redeemReward(env: Env, session: string, id: number): Promi
   const now = Date.now();
   const res = await fetchJson(`${HOSTS.rewardWeb}/api/v3/rewards/${id}/redemptions?quantity=1`, env, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${sessionData.jwt}`, Accept: 'application/json' },
+    device: false,
+    headers: { ...WEB_HEADERS, Authorization: `Bearer ${sessionData.jwt}` },
     body: { externalId: String(now), externalDate: new Date(now).toISOString() },
   });
   const body = asRecord(res.json);

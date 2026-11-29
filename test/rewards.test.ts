@@ -74,6 +74,10 @@ describe('reward adapter', () => {
     expect(new Headers(listCall?.init.headers).get('Authorization')).toBe('Bearer reward-jwt');
     const auth = calls.find((item) => item.url.includes('/api/v3/authentication/token'));
     expect(String(auth?.init.body)).toBe('token=point-token');
+    const spWebHeaders = new Headers(auth?.init.headers);
+    expect(spWebHeaders.get('X-Device-Id')).toBeNull();
+    expect(spWebHeaders.get('Origin')).toBe('https://sp-web.smartfren.com');
+    expect(spWebHeaders.get('User-Agent')).toContain('Mozilla/5.0');
     const status = calls.find((item) => item.url.includes('/v3/smartpoin/status'));
     expect(new Headers(status?.init.headers).get('Authorization')).toBe('Bearer session-token');
   });

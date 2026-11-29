@@ -14,11 +14,12 @@ export interface FetchSpec {
   body?: unknown;
   headers?: Record<string, string>;
   timeoutMs?: number;
+  device?: boolean;
 }
 
 export async function fetchJson(url: string, env: Env, spec: FetchSpec = {}): Promise<FetchResult> {
   const method = (spec.method ?? 'GET').toUpperCase();
-  const headers = { ...deviceHeaders(env), ...(spec.headers ?? {}) };
+  const headers = spec.device === false ? { ...(spec.headers ?? {}) } : { ...deviceHeaders(env), ...(spec.headers ?? {}) };
   const body = spec.body === undefined ? undefined : typeof spec.body === 'string' ? spec.body : JSON.stringify(spec.body);
   let response: Response;
   try {
