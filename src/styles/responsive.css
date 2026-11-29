@@ -89,12 +89,13 @@
 }
 
 @media (max-width: 640px) {
-  .topbar__social {
-    display: none;
-  }
-
   .topbar__actions {
     gap: 2px;
+  }
+
+  .topbar__actions .icon-btn {
+    width: 36px;
+    height: 36px;
   }
 
   .account-chip {
@@ -109,6 +110,7 @@
 
   .brand {
     font-size: 1.05rem;
+    gap: 8px;
   }
 
   .brand__mark {
@@ -232,6 +234,9 @@
 }
 
 @media (max-width: 400px) {
+  .topbar .demo-chip {
+    display: none;
+  }
   .topbar__inner {
     padding-inline: var(--space-3);
   }
